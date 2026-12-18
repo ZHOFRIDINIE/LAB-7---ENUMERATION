@@ -1,7 +1,4 @@
-
-# IKB21403 - VULNERABILITY ANALYSIS
-## Chapter 5: Enumeration Technical Report
-
+# Lab 7 — Enumeration
 ### Student Information
 
 | Information | Details |
@@ -13,575 +10,622 @@
 | University | Universiti Kuala Lumpur MIIT |
 | Course | IKB21403 - Vulnerability Analysis |
 
----
+----
 
-## 1.0 Introduction
+## 1. Introduction
 
-Enumeration is an important process in vulnerability analysis used to collect detailed information about a target system. It helps identify network services, user accounts, shared directories, operating systems and software versions.
+This lab investigates network services and information exposure using Kali Linux and Metasploitable 2 in VMware. All active target scans were limited to the authorized virtual lab. Public DNS queries used example.com. The objective was to identify services, interpret results and recommend mitigations.
 
-In this laboratory exercise, Kali Linux was used as the attacker machine, while Metasploitable 2 was used as the victim machine. Ten enumeration challenges were performed in a controlled virtual laboratory environment.
+## 2. Lab environment
 
----
-
-## 2.0 Objectives
-
-- To identify open ports and network services.
-- To enumerate user accounts and shared directories.
-- To identify operating systems and software versions.
-- To discover potential security weaknesses.
-- To recommend suitable security improvements.
-
----
-
-## 3.0 Laboratory Environment
-
-| Component | Configuration |
+| Component | Details |
 |---|---|
-| Virtualization | VMware Workstation |
-| Attacker OS | Kali Linux |
-| Attacker IP | 192.168.159.129 |
-| Victim OS | Metasploitable 2 |
-| Victim IP | 192.168.159.130 |
-| Subnet Mask | 255.255.255.0 |
+| Attacker | Kali Linux — 192.168.159.129 |
+| Target | Metasploitable 2 — 192.168.159.130 |
 | Network | 192.168.159.0/24 |
-
-### 3.1 Attacker IP Configuration
-
-Command:
+| Tools | Nmap, Netcat, dig, enum4linux, Wireshark and protocol clients |
 
 ```bash
 ip -br addr
 ifconfig
-```
-
-![Kali Linux IP](01-kali-ip.png.png)
-
-*Figure 1: Kali Linux Attacker IP Address Configuration.*
-
-The commands were used to identify the network configuration of Kali Linux. The active eth0 interface was assigned the IP address 192.168.159.129.
-
-### 3.2 Victim IP Configuration
-
-Command:
-
-```bash
-ifconfig
-```
-
-![Victim IP](02-victim-ip.png.png)
-
-*Figure 2: Metasploitable 2 Victim IP Address Configuration.*
-
-The victim machine was assigned the IP address 192.168.159.130. Both machines were configured within the same IP subnet.
-
-### 3.3 Network Connectivity Test
-
-Command:
-
-```bash
 ping -c 4 192.168.159.130
 ```
 
-![Connectivity Test](03-connectivity-test.png.png)
+The target responded to all four ICMP requests. Keep the vulnerable VM isolated from external networks.
 
-*Figure 3: Network Connectivity Test Between Attacker and Victim Machines.*
+![Figure 1: Kali network configuration](01-kali-ip.png.png)
 
-The ping command successfully verified communication between both machines. Four packets were transmitted and received with 0% packet loss.
+*Figure 1: Kali network configuration.*
 
----
+![Figure 2: Target network configuration](02-victim-ip.png.png)
 
-## 4.0 Enumeration Challenges
+*Figure 2: Target network configuration.*
 
-## 4.1 Challenge 1 - NetBIOS Enumeration
+![Figure 3: Connectivity test](03-connectivity-test.png.png)
 
-### Objective
+*Figure 3: Connectivity test.*
 
-To identify the hostname, workgroup and NetBIOS services of the victim machine.
+## Section A — Basic Enumeration
 
-### Command
+### Challenge 1 — NetBIOS Enumeration
+
+**Command(s):**
 
 ```bash
 nmblookup -A 192.168.159.130
 ```
 
-### Result
+**Explanation and result:** I used the Linux alternative to nbtstat. METASPLOITABLE and WORKGROUP were returned; the 20 suffix indicates a file server service.
 
-![NetBIOS Enumeration](04-netbios-enumeration.png.png)
+![Figure 4: NetBIOS results](04-netbios-enumeration.png.png)
 
-*Figure 4: NetBIOS Enumeration Using Nmblookup.*
+*Figure 4: NetBIOS results.*
 
-| Parameter | Finding |
-|---|---|
-| Hostname | METASPLOITABLE |
-| Workgroup | WORKGROUP |
-| NetBIOS 00 | Hostname |
-| NetBIOS 03 | Messenger service |
-| NetBIOS 20 | File server service |
+### Challenge 2 — Fast Nmap Scan
 
-### Explanation
-
-The nmblookup command was used as a Linux alternative to the Windows nbtstat command. It successfully identified the hostname, workgroup and active NetBIOS services.
-
-### Security Recommendation
-
-Disable unnecessary NetBIOS services and restrict SMB access to trusted devices.
-
----
-
-## 4.2 Challenge 2 - Fast Nmap Scan
-
-### Objective
-
-To identify open TCP ports and available network services.
-
-### Command
+**Command(s):**
 
 ```bash
 nmap -F 192.168.159.130
 ```
 
-### Result
+**Explanation and result:** The fast scan found 18 open TCP ports and 82 closed ports among the 100 scanned.
 
-![Fast Nmap Scan](05-fast-nmap-scan.png.png)
+![Figure 5: Fast port scan](05-fast-nmap-scan.png.png)
 
-*Figure 5: Fast Port Scanning Using Nmap.*
+*Figure 5: Fast port scan.*
 
-| Port | State | Service |
-|---|---|---|
-| 21 | Open | FTP |
-| 22 | Open | SSH |
-| 23 | Open | Telnet |
-| 25 | Open | SMTP |
-| 53 | Open | DNS |
-| 80 | Open | HTTP |
-| 111 | Open | RPCbind |
-| 139 | Open | NetBIOS |
-| 445 | Open | SMB |
-| 513 | Open | Login |
-| 514 | Open | Shell |
-| 2049 | Open | NFS |
-| 2121 | Open | CCProxy-FTP |
-| 3306 | Open | MySQL |
-| 5432 | Open | PostgreSQL |
-| 5900 | Open | VNC |
-| 6000 | Open | X11 |
-| 8009 | Open | AJP13 |
+### Challenge 3 — DNS Records
 
-### Explanation
+**Command(s):**
 
-The fast scan identified 18 open TCP ports and 82 closed TCP ports. The number of exposed services increases the potential attack surface of the victim machine.
+```bash
+nslookup example.com
+dig ANY example.com
+dig MX example.com
+```
 
-### Security Recommendation
+**Explanation and result:** A and AAAA records were returned along with Cloudflare name servers. The MX record was 0 ., a null MX indicating no mail acceptance.
 
-Close unnecessary ports and configure firewall rules to restrict network access.
+![Figure 6: DNS lookup](17-nslookup.png)
 
----
+*Figure 6: DNS lookup.*
 
-## 4.3 Challenge 5 - TTL OS Fingerprinting
+![Figure 7: DNS records](18-dns-records.png)
 
-### Objective
+*Figure 7: DNS records.*
 
-To estimate the operating system based on the TTL value.
+![Figure 8: MX record](19-dns-mx.png)
 
-### Command
+*Figure 8: MX record.*
+
+### Challenge 4 — SNMPwalk
+
+**Command(s):**
+
+```bash
+snmpwalk -v1 -c public 192.168.159.130
+sudo nmap -sU -p161 192.168.159.130
+```
+
+**Explanation and result:** The query timed out and UDP 161 was closed. No system information was retrieved.
+
+![Figure 9: SNMP availability](20a-snmp-timeout.png)
+
+*Figure 9: SNMP availability.*
+
+![Figure 10: SNMP package check](20b-snmp-service.png)
+
+*Figure 10: SNMP package check.*
+
+### Challenge 5 — TTL OS Fingerprinting
+
+**Command(s):**
 
 ```bash
 ping -c 4 192.168.159.130
 ```
 
-### Result
+**Explanation and result:** All four replies had TTL 64, consistent with Linux or Unix but not definitive.
 
-![TTL Fingerprinting](06-ttl-fingerprinting.png.png)
+![Figure 11: TTL ping](06-ttl-fingerprinting.png.png)
 
-*Figure 6: Operating System Fingerprinting Using TTL Values.*
+*Figure 11: TTL ping.*
 
-| Parameter | Result |
-|---|---|
-| TTL | 64 |
-| Estimated OS | Linux / Unix |
-| Packet Loss | 0% |
-| Average Response Time | 0.490 ms |
+### Challenge 6 — Anonymous LDAP Query
 
-### Explanation
+**Command(s):**
 
-The ping response returned a TTL value of 64, which is commonly associated with Linux-based operating systems. However, TTL alone cannot confirm the exact operating system.
+```bash
+nmap -p389 192.168.159.130
+ldapsearch -x -H ldap://192.168.159.130 -b "dc=example,dc=com"
+```
 
-### Security Recommendation
+**Explanation and result:** TCP 389 was closed and LDAP could not be contacted. No anonymous bind was verified.
 
-Restrict unnecessary ICMP traffic where appropriate and maintain updated operating systems.
+![Figure 12: LDAP query](21-22-ldap-enumeration.png)
 
----
+*Figure 12: LDAP query.*
 
-## 4.4 Challenge 9 - FTP Banner
+### Challenge 7 — SMTP VRFY / EXPN
 
-### Objective
+**Command(s):**
 
-To identify the FTP software version running on the victim machine.
+```bash
+nc 192.168.159.130 25
+# SMTP session commands:
+VRFY root
+EXPN admin
+QUIT
+```
 
-### Command
+**Explanation and result:** Postfix returned 252 for VRFY root, which does not confirm a valid mailbox. EXPN returned 502.
+
+![Figure 13: SMTP manual query](23-smtp-enumeration.png)
+
+*Figure 13: SMTP manual query.*
+
+### Challenge 8 — NTP Enumeration
+
+**Command(s):**
+
+```bash
+ntpq -p 192.168.159.130
+sudo nmap -sU -p123 192.168.159.130
+```
+
+**Explanation and result:** No peers were returned. UDP 123 was closed and the target had ntpdate but no ntpd binary.
+
+![Figure 14: NTP port scan](24-ntp-port.png)
+
+*Figure 14: NTP port scan.*
+
+### Challenge 9 — FTP Banner
+
+**Command(s):**
 
 ```bash
 nc 192.168.159.130 21
 ```
 
-### Result
+**Explanation and result:** The banner identified vsFTPd 2.3.4.
 
-![FTP Banner](07-ftp-banner.png.png)
+![Figure 15: FTP banner](07-ftp-banner.png.png)
 
-*Figure 7: FTP Banner and Service Version Enumeration Using Netcat.*
+*Figure 15: FTP banner.*
 
-| Parameter | Result |
-|---|---|
-| Port | 21 |
-| Service | FTP |
-| Software | vsFTPd |
-| Version | 2.3.4 |
-| Response Code | 220 |
+### Challenge 10 — Anonymous FTP Login
 
-### Explanation
-
-Netcat successfully connected to the FTP service and retrieved the server banner. The banner revealed that the server was running vsFTPd version 2.3.4.
-
-### Security Recommendation
-
-Update outdated FTP software and use secure file transfer protocols such as SFTP.
-
----
-
-## 4.5 Challenge 10 - Anonymous FTP Login
-
-### Objective
-
-To determine whether the FTP server allows anonymous access.
-
-### Commands
+**Command(s):**
 
 ```bash
 ftp 192.168.159.130
+# Login as anonymous, then ls and bye
 ```
 
-Username:
+**Explanation and result:** Anonymous login returned 230. Directory listing completed but no entries were displayed.
 
-```text
-anonymous
-```
+![Figure 16: Anonymous FTP session](08-anonymous-ftp.png.png)
 
-FTP commands:
+*Figure 16: Anonymous FTP session.*
 
-```text
-ls
-bye
-```
+## Section B — Intermediate Enumeration
 
-### Result
+### Challenge 11 — SMB NSE Enumeration
 
-![Anonymous FTP](08-anonymous-ftp.png.png)
-
-*Figure 8: Anonymous FTP Login and Directory Enumeration.*
-
-| Parameter | Result |
-|---|---|
-| Username | anonymous |
-| Login Response | 230 Login successful |
-| Remote System | UNIX |
-| Directory Listing | Successful, no entries displayed |
-| Anonymous Access | Enabled |
-
-### Explanation
-
-The FTP server allowed anonymous login without requiring a registered user account. The directory listing command was successful, although no files or directories were displayed.
-
-### Security Recommendation
-
-Disable anonymous FTP access unless required and restrict access using proper authentication.
-
----
-
-## 4.6 Challenge 11 - SMB NSE Enumeration
-
-### Objective
-
-To identify operating system information and exposed SMB user accounts.
-
-### Commands
+**Command(s):**
 
 ```bash
 nmap --script smb-os-discovery -p445 192.168.159.130
-```
-
-```bash
 nmap --script smb-enum-users -p445 192.168.159.130
 ```
 
-### Result
+**Explanation and result:** Samba 3.0.20-Debian and localdomain were identified. The user script returned no usernames.
 
-![SMB OS Discovery](09-smb-os-discovery.png.png)
+![Figure 17: SMB OS discovery](09-smb-os-discovery.png.png)
 
-*Figure 9: SMB Operating System Discovery Using Nmap NSE.*
+*Figure 17: SMB OS discovery.*
 
-![SMB User Enumeration](10-smb-enum-users.png.png)
+![Figure 18: SMB user script](10-smb-enum-users.png.png)
 
-*Figure 10: SMB User Enumeration Using Nmap NSE.*
+*Figure 18: SMB user script.*
 
-| Parameter | Result |
-|---|---|
-| SMB Port | 445 |
-| Operating System | Unix |
-| Samba Version | 3.0.20-Debian |
-| Computer Name | metasploitable |
-| Domain | localdomain |
-| FQDN | metasploitable.localdomain |
-| User Enumeration | No usernames returned |
+### Challenge 12 — Enum4linux
 
-### Explanation
-
-The SMB operating system discovery script successfully identified the Samba version, hostname and domain information. However, the SMB user enumeration script did not return any usernames.
-
-### Security Recommendation
-
-Update Samba, disable SMBv1 and restrict SMB connections to authorized devices.
-
----
-
-## 4.7 Challenge 12 - Enum4linux
-
-### Objective
-
-To enumerate user accounts, shared directories and SMB configuration.
-
-### Command
+**Command(s):**
 
 ```bash
 enum4linux -a 192.168.159.130
 ```
 
-### User Enumeration
+**Explanation and result:** The output listed accounts including backup, msfadmin and ftp, and shares print$, tmp, opt, IPC$ and ADMIN$. The tmp share allowed listing; writing was not verified.
 
-![Enum4linux Users](11-enum4linux-users.png.png)
+![Figure 19: SMB user enumeration](11-enum4linux-users.png.png)
 
-*Figure 11: Enum4linux User Enumeration.*
+![Figure 20: SMB users and shares](12-enum4linux-shares.png.png)
 
-Examples of discovered user accounts:
+![Figure 21: SMB password policy attempt](13-enum4linux-policy.png.png)
 
-| Username | RID |
-|---|---|
-| backup | 0x42c |
-| msfadmin | 0xbb8 |
-| telnetd | 0x4c8 |
-| postfix | 0x4bc |
-| service | 0xbbc |
-| ftp | 0x4be |
-| tomcat55 | 0x4c4 |
+*Figure 21: SMB users and shares.*
 
-### SMB Share Enumeration
+### Challenge 13 — NFS Exports
 
-![Enum4linux Shares](12-enum4linux-shares.png.png)
-
-*Figure 12: Enum4linux SMB Share Enumeration.*
-
-| Share | Mapping | Listing |
-|---|---|---|
-| print$ | Denied | N/A |
-| tmp | OK | OK |
-| opt | Denied | N/A |
-| IPC$ | N/A | N/A |
-| ADMIN$ | Denied | N/A |
-
-### Password Policy Enumeration
-
-![Password Policy](13-enum4linux-policy.png.png)
-
-*Figure 13: Enum4linux Password Policy Enumeration.*
-
-The password policy enumeration was attempted. The final password policy findings require verification from the captured screenshot.
-
-### Explanation
-
-Enum4linux successfully discovered multiple user accounts and SMB shares. The tmp share allowed mapping and directory listing, which indicates a potential information disclosure risk. Write access was not confirmed.
-
-### Security Recommendation
-
-Restrict anonymous SMB enumeration and configure appropriate permissions for shared directories.
-
----
-
-## 4.8 Challenge 13 - NFS Exports
-
-### Objective
-
-To identify directories exported through the NFS service.
-
-### Command
+**Command(s):**
 
 ```bash
 showmount -e 192.168.159.130
 ```
 
-### Result
+**Explanation and result:** The root directory / was exported to wildcard clients (*). Actual file access was not tested.
 
-![NFS Exports](14-nfs-exports.png.png)
+![Figure 22: NFS exports](14-nfs-exports.png.png)
 
-*Figure 14: NFS Shared Directory Enumeration Using Showmount.*
+*Figure 22: NFS exports.*
 
-| Parameter | Result |
-|---|---|
-| Exported Directory | / |
-| Allowed Clients | * |
-| Service | NFS |
+### Challenge 14 — SNMP NSE
 
-### Explanation
+**Command(s):**
 
-The showmount command revealed that the root directory was exported through NFS to any client. This configuration could expose sensitive system files depending on the configured access permissions.
+```bash
+sudo nmap -sU -p161 --script=snmp-sysdescr 192.168.159.130
+sudo nmap -sU -p161 --script=snmp-processes 192.168.159.130
+```
 
-### Security Recommendation
+**Explanation and result:** Both tests found UDP 161 closed; no descriptions or processes were returned.
 
-Restrict NFS exports to authorized IP addresses and avoid exporting the entire root directory.
+![Figure 23: SNMP description scan](26-snmp-sysdescr.png)
 
----
+*Figure 23: SNMP description scan.*
 
-## 4.9 Challenge 16 - Version Detection
+![Figure 24: SNMP process scan](27-snmp-processes.png)
 
-### Objective
+*Figure 24: SNMP process scan.*
 
-To identify network services and their software versions.
+### Challenge 15 — DNS Zone Transfer
 
-### Command
+**Command(s):**
+
+```bash
+nmap -p53 192.168.159.130
+dig 192.168.159.130 localdomain SOA
+dig axfr localdomain 192.168.159.130
+```
+
+**Explanation and result:** DNS was reachable, but localdomain returned NXDOMAIN and AXFR failed. This does not establish that all zones reject transfers. No dnsrecon evidence was available.
+
+![Figure 25: DNS port](28-dns-port.png)
+
+*Figure 25: DNS port.*
+
+![Figure 26: SOA query](28b-dns-soa.png)
+
+*Figure 26: SOA query.*
+
+![Figure 27: Zone transfer](29-dns-zone-transfer.png)
+
+*Figure 27: Zone transfer.*
+
+### Challenge 16 — Version Detection
+
+**Command(s):**
 
 ```bash
 nmap -sV 192.168.159.130
 ```
 
-### Result
+**Explanation and result:** 23 TCP ports were open. Versions included OpenSSH 4.7p1, Apache 2.2.8, vsFTPd 2.3.4 and MySQL 5.0.51a.
 
-![Version Detection](15-version-detection.png.png)
+![Figure 28: Service versions](15-version-detection.png.png)
 
-*Figure 15: Network Service Version Detection Using Nmap.*
+*Figure 28: Service versions.*
 
-| Port | Service | Version |
-|---|---|---|
-| 21 | FTP | vsFTPd 2.3.4 |
-| 22 | SSH | OpenSSH 4.7p1 |
-| 23 | Telnet | Linux telnetd |
-| 25 | SMTP | Postfix smtpd |
-| 53 | DNS | ISC BIND 9.4.2 |
-| 80 | HTTP | Apache 2.2.8 |
-| 139, 445 | SMB | Samba 3.X - 4.X |
-| 2049 | NFS | Version 2-4 |
-| 2121 | FTP | ProFTPD 1.3.1 |
-| 3306 | MySQL | 5.0.51a |
-| 5432 | PostgreSQL | 8.3.0 - 8.3.7 |
-| 5900 | VNC | Protocol 3.3 |
-| 6667 | IRC | UnrealIRCd |
-| 8180 | HTTP | Apache Tomcat/Coyote 1.1 |
+### Challenge 17 — OS Detection
 
-### Explanation
-
-The version detection scan identified 23 open TCP ports and 977 closed TCP ports. Several outdated software versions were discovered, indicating potential security weaknesses that require further assessment.
-
-### Security Recommendation
-
-Apply security patches, upgrade outdated software and remove unnecessary services.
-
----
-
-## 4.10 Challenge 17 - OS Detection
-
-### Objective
-
-To identify the victim operating system using Nmap fingerprinting.
-
-### Command
+**Command(s):**
 
 ```bash
 sudo nmap -O 192.168.159.130
 ```
 
-### Result
+**Explanation and result:** Linux 2.6 or 2.4 was suggested at 97% confidence, but no exact match was found.
 
-![OS Detection](16-os-detection.png.png)
+![Figure 29: OS fingerprint](16-os-detection.png.png)
 
-*Figure 16: Operating System Detection Using Nmap Fingerprinting.*
+*Figure 29: OS fingerprint.*
 
-| Parameter | Result |
+### Challenge 18 — Finger Enumeration
+
+**Command(s):**
+
+```bash
+nmap -p79 192.168.159.130
+finger @192.168.159.130
+```
+
+**Explanation and result:** TCP 79 was closed and the connection was refused.
+
+![Figure 30: Finger port](30-finger-port.png)
+
+*Figure 30: Finger port.*
+
+![Figure 31: Finger query](31-finger-enumeration.png)
+
+*Figure 31: Finger query.*
+
+### Challenge 19 — RPC Info
+
+**Command(s):**
+
+```bash
+nmap -p111 192.168.159.130
+rpcinfo -p 192.168.159.130
+```
+
+**Explanation and result:** Portmapper, status, NFS, nlockmgr and mountd were identified.
+
+![Figure 32: RPC port](32-rpc-port.png)
+
+*Figure 32: RPC port.*
+
+![Figure 33: RPC services](33-rpc-enumeration.png)
+
+*Figure 33: RPC services.*
+
+### Challenge 20 — DNSSEC Enumeration
+
+**Command(s):**
+
+```bash
+dig +dnssec example.com
+dig DNSKEY example.com
+dig DS example.com
+```
+
+**Explanation and result:** DNSKEY and DS records were retrieved. This alternative demonstrates DNSSEC records, not the required NSEC chain enumeration; no NSEC disclosure was verified.
+
+![Figure 34: DNSSEC query](34-dnssec.png)
+
+*Figure 34: DNSSEC query.*
+
+![Figure 35: DNSKEY records](35-dnskey.png)
+
+*Figure 35: DNSKEY records.*
+
+![Figure 36: DS record](36-ds-record.png)
+
+*Figure 36: DS record.*
+
+## Section C — Advanced Enumeration
+
+### Challenge 21 — Windapsearch LDAP
+
+**Command(s):**
+
+```bash
+which windapsearch
+nmap -p389,636 192.168.159.130
+```
+
+**Explanation and result:** Windapsearch was not installed and both LDAP ports were closed. Privileged groups were not enumerated.
+
+![Figure 37: LDAP prerequisites](37-windapsearch-check.png)
+
+*Figure 37: LDAP prerequisites.*
+
+### Challenge 22 — Correlation Table
+
+**Command(s):**
+
+```bash
+sudo nmap -sV -O 192.168.159.130
+```
+
+**Explanation and result:** I correlated earlier SMB, SMTP, LDAP and SNMP evidence. Only SMB yielded explicit account names; the required three sources of identity data were not achieved.
+
+![Figure 38: Combined service scan](38-correlation-scan.png)
+
+*Figure 38: Combined service scan.*
+
+| Source | Account | Group | Notes |
+|---|---|---|---|
+| SMB | msfadmin | Not verified | Account listed |
+| SMTP | root | Not verified | VRFY 252, not confirmed |
+| LDAP | Not retrieved | Not retrieved | Closed |
+| SNMP | Not retrieved | Not retrieved | Closed |
+
+### Challenge 23 — DNS Cache Snooping
+
+**Command(s):**
+
+```bash
+dig 192.168.159.130 example.com A +norecurse
+dig 192.168.159.130 example.com A
+dig 192.168.159.130 example.com A +norecurse
+```
+
+**Explanation and result:** Initially the nonrecursive query returned root referrals and no answer. After a recursive query, the nonrecursive query returned two A records with TTL decreasing from 300 to 286 and response time from 48 to 4 ms. This is consistent with cached records.
+
+![Figure 39: Initial nonrecursive query](39-dns-norecurse.png)
+
+*Figure 39: Initial nonrecursive query.*
+
+![Figure 40: Recursive DNS query](40-dns-recursive.png)
+
+*Figure 40: Recursive DNS query.*
+
+![Figure 41: Cached DNS response](41-dns-cache.png)
+
+*Figure 41: Cached DNS response.*
+
+### Challenge 24 — Wireshark OS Detection
+
+**Command(s):**
+
+```bash
+ping -c 4 192.168.159.130
+```
+
+**Explanation and result:** Wireshark captured ICMP on eth0. The target reply (packet 8) had TTL 64, consistent with Linux. TCP SYN/ACK and window size evidence required by the brief was not captured.
+
+![Figure 42: Wireshark capture](42-wireshark-capture.png)
+
+*Figure 42: Wireshark capture.*
+
+![Figure 43: Target TTL](43-wireshark-ttl.png)
+
+*Figure 43: Target TTL.*
+
+### Challenge 25 — IKE Scan VPN Fingerprinting
+
+**Command(s):**
+
+```bash
+sudo nmap -sU -p500 192.168.159.130
+sudo ike-scan 192.168.159.130
+```
+
+**Explanation and result:** UDP 500 was closed; zero handshakes and notifications were returned. No VPN algorithms were identified.
+
+![Figure 44: IKE port](44-ike-port.png)
+
+*Figure 44: IKE port.*
+
+![Figure 45: IKE scan](45-ike-scan.png)
+
+*Figure 45: IKE scan.*
+
+### Challenge 26 — Full Enumeration Profile
+
+**Command(s):**
+
+```bash
+sudo nmap -sV -O -p- 192.168.159.130 -oN full-enumeration.txt
+```
+
+**Explanation and result:** The full TCP scan found 30 open and 65,505 closed ports. Exact OS matching failed. The profile below combines previous results.
+
+![Figure 46: Full enumeration scan](46-full-enumeration.png)
+
+*Figure 46: Full enumeration scan.*
+
+| Category | Finding |
 |---|---|
-| Estimated OS | Linux 2.6.X / 2.4.X |
-| Match Confidence | 97% |
-| Network Distance | 1 hop |
-| Open TCP Ports | 23 |
-| Closed TCP Ports | 977 |
-| Exact OS Match | Not identified |
+| Ports | 30 open TCP |
+| OS | Linux likely; exact match unavailable |
+| Versions | Apache, Samba, vsFTPd, OpenSSH |
+| SMB | Accounts and shares listed |
+| DNS | BIND 9.4.2; caching observed |
+| LDAP | Unavailable |
+| NFS | Root export |
+| SNMP | Unavailable |
+| NTP | Unavailable |
+| RPC | Five service types |
 
-### Explanation
+### Challenge 27 — IPv6 Discovery
 
-Nmap identified Linux as the most likely operating system with a 97% match confidence. Although no exact operating system match was obtained, the findings supported the earlier TTL fingerprinting results.
+**Command(s):**
 
-### Security Recommendation
+```bash
+ifconfig eth0
+# On Kali:
+ping -6 -c 4 fe80::20c:29ff:fec1:6ab4%eth0
+sudo nmap -6 -O -e eth0 fe80::20c:29ff:fec1:6ab4%eth0
+```
 
-Upgrade outdated operating systems and apply the latest available security patches.
+**Explanation and result:** The target link-local address responded with zero packet loss. Four of the 1,000 scanned TCP ports were open: 22, 53, 2121 and 5432. No exact OS match.
 
----
+![Figure 47: IPv6 address](47-ipv6-address.png)
 
-## 5.0 Summary of Findings
+*Figure 47: IPv6 address.*
 
-| Challenge | Finding | Status |
-|---|---|---|
-| 1 | Hostname and workgroup discovered | Completed |
-| 2 | 18 open TCP ports discovered | Completed |
-| 5 | TTL 64 indicates Linux / Unix | Completed |
-| 9 | vsFTPd 2.3.4 identified | Completed |
-| 10 | Anonymous FTP login enabled | Completed |
-| 11 | SMB system information discovered; no users returned | Completed |
-| 12 | User accounts and SMB shares discovered | Completed |
-| 13 | Root directory exported through NFS | Completed |
-| 16 | Outdated service versions identified | Completed |
-| 17 | Linux OS fingerprint with 97% match | Completed |
+![Figure 48: IPv6 ping](48-ipv6-ping.png)
 
-Total challenges performed: 10/10.
+*Figure 48: IPv6 ping.*
 
----
+![Figure 49: IPv6 scan](49-ipv6-nmap.png)
 
-## 6.0 Security Risk Assessment
+*Figure 49: IPv6 scan.*
 
-The following risk levels are preliminary estimates based on the enumeration findings.
+### Challenge 28 — NTP Trace
 
-| Security Finding | Estimated Risk | Recommended Mitigation |
-|---|---|---|
-| Root directory exported through NFS | High | Restrict NFS exports |
-| Outdated software versions | High | Update and patch software |
-| Anonymous FTP access | Medium | Disable anonymous login |
-| SMB information disclosure | Medium | Restrict SMB permissions |
-| Multiple exposed services | Medium | Configure firewall rules |
-| Operating system disclosure | Low | Reduce unnecessary information exposure |
+**Command(s):**
 
----
+```bash
+sudo nmap -sU -p123 192.168.159.130
+ntptrace 192.168.159.130
+```
 
-## 7.0 Discussion
+**Explanation and result:** UDP 123 was closed. The screenshot shows the trace command started but no hierarchy or final trace output was captured.
 
-The enumeration process successfully collected detailed information about the Metasploitable 2 victim machine. Different tools provided different types of information, including open ports, service versions, operating system details, user accounts and shared directories.
+![Figure 50: NTP port verification](50-ntp-port.png)
 
-The results revealed several insecure configurations, particularly anonymous FTP access, accessible SMB shares and unrestricted NFS export configuration. These findings demonstrate the importance of enumeration in identifying potential security weaknesses before further vulnerability assessment.
+![Figure 51: NTP trace attempt](51-ntp-trace.png)
 
-Some enumeration methods did not return complete results. For example, the SMB NSE user enumeration script did not discover usernames, while Enum4linux successfully identified several user accounts. This demonstrates the benefit of using multiple enumeration tools.
+*Figure 51: NTP trace attempt.*
 
----
+### Challenge 29 — SMTP Enumeration via Nmap
 
-## 8.0 Conclusion
+**Command(s):**
 
-In conclusion, all ten selected enumeration challenges were performed using Kali Linux and Metasploitable 2. The laboratory exercise improved my understanding of network enumeration, service identification, operating system fingerprinting and security assessment.
+```bash
+nmap -sV -p25 192.168.159.130
+nmap --script smtp-commands -p25 192.168.159.130
+nmap --script smtp-enum-users -p25 192.168.159.130
+nmap -p25 --script=smtp-open-relay 192.168.159.130
+```
 
-The findings showed that outdated software and insecure network configurations can increase security risks. Proper authentication, firewall configuration, software updates and access control should be implemented to improve system security.
+**Explanation and result:** Postfix supported VRFY and STARTTLS. User enumeration returned an unhandled RCPT status code. All open relay tests failed; the server did not appear to be an open relay.
 
-All activities were performed for educational purposes within an authorized virtual laboratory environment.
+![Figure 52: SMTP version](52-smtp-version.png)
 
----
+*Figure 52: SMTP version.*
 
-## 9.0 References
+![Figure 53: SMTP commands](53-smtp-commands.png)
 
-1. IKB21403 Vulnerability Analysis - Chapter 5 Enumeration Laboratory Manual.
-2. Nmap Documentation: https://nmap.org/book/man.html
-3. Kali Linux Tools: https://www.kali.org/tools/
-4. Metasploitable 2: https://www.vulnhub.com/entry/metasploitable-2,29/
+*Figure 53: SMTP commands.*
 
----
+![Figure 54: SMTP users](54-smtp-users.png)
 
-**END OF REPORT**
+*Figure 54: SMTP users.*
+
+![Figure 55: SMTP open relay](55-smtp-open-relay.png)
+
+*Figure 55: SMTP open relay.*
+
+### Challenge 30 — Final CTF Enumeration
+
+The following table consolidates the evidence from the previous challenges.
+
+| Category | Result |
+|---|---|
+| OS | Linux consistent with lab VM |
+| TCP ports | 30 open |
+| SMB | Accounts and shares listed |
+| SNMP | Closed |
+| DNS zone transfer | Failed for tested zone |
+| LDAP | Closed |
+| NFS | Root export |
+| SMTP | Commands identified; usernames not confirmed |
+| IKE | Closed |
+| IPv6 | Responding; four scanned ports open |
+| NTP | Closed |
+| FTP | Anonymous login successful |
+| RPC | Five service types identified |
+
+## Security recommendations
+
+- Upgrade outdated software and disable unnecessary services.
+- Restrict SMB and NFS access to authorized clients; remove anonymous FTP access.
+- Restrict DNS recursion and zone transfers to authorized clients.
+- Apply firewall policies consistently to IPv4 and IPv6.
+- Replace plaintext remote access protocols with secure alternatives.
+
+## Conclusion
+
+All 30 challenge topics were addressed, but several tests were unsuccessful or only partially fulfilled. The lab demonstrated how enumeration identifies exposed services and configuration weaknesses. Missing LDAP, SNMP, NTP and IKE services limited the findings. The final CTF full-mark threshold of 10 successfully identified categories cannot be confirmed.
+
+## References
+
+- IKB21403, Lab - C5 Enumeration, course handout.
+- [Nmap documentation](https://nmap.org/book/man.html)
+- [Wireshark documentation](https://www.wireshark.org/docs/)
