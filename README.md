@@ -54,7 +54,7 @@ ip -br addr
 ifconfig
 ```
 
-![Kali Linux IP](images/01-kali-ip.png)
+![Kali Linux IP](01-kali-ip.png)
 
 *Figure 1: Kali Linux Attacker IP Address Configuration.*
 
