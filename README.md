@@ -54,7 +54,7 @@ ip -br addr
 ifconfig
 ```
 
-![Kali Linux IP](01-kali-ip.png)
+![Kali Linux IP](01-kali-ip.png.png)
 
 *Figure 1: Kali Linux Attacker IP Address Configuration.*
 
@@ -68,7 +68,7 @@ Command:
 ifconfig
 ```
 
-![Victim IP](images/02-victim-ip.png)
+![Victim IP](02-victim-ip.png.png)
 
 *Figure 2: Metasploitable 2 Victim IP Address Configuration.*
 
@@ -82,7 +82,7 @@ Command:
 ping -c 4 192.168.159.130
 ```
 
-![Connectivity Test](images/03-connectivity-test.png)
+![Connectivity Test](03-connectivity-test.png.png)
 
 *Figure 3: Network Connectivity Test Between Attacker and Victim Machines.*
 
@@ -106,7 +106,7 @@ nmblookup -A 192.168.159.130
 
 ### Result
 
-![NetBIOS Enumeration](images/04-netbios-enumeration.png)
+![NetBIOS Enumeration](04-netbios-enumeration.png.png)
 
 *Figure 4: NetBIOS Enumeration Using Nmblookup.*
 
@@ -142,7 +142,7 @@ nmap -F 192.168.159.130
 
 ### Result
 
-![Fast Nmap Scan](images/05-fast-nmap-scan.png)
+![Fast Nmap Scan](05-fast-nmap-scan.png.png)
 
 *Figure 5: Fast Port Scanning Using Nmap.*
 
@@ -191,7 +191,7 @@ ping -c 4 192.168.159.130
 
 ### Result
 
-![TTL Fingerprinting](images/06-ttl-fingerprinting.png)
+![TTL Fingerprinting](06-ttl-fingerprinting.png.png)
 
 *Figure 6: Operating System Fingerprinting Using TTL Values.*
 
@@ -226,7 +226,7 @@ nc 192.168.159.130 21
 
 ### Result
 
-![FTP Banner](images/07-ftp-banner.png)
+![FTP Banner](07-ftp-banner.png.png)
 
 *Figure 7: FTP Banner and Service Version Enumeration Using Netcat.*
 
@@ -275,7 +275,7 @@ bye
 
 ### Result
 
-![Anonymous FTP](images/08-anonymous-ftp.png)
+![Anonymous FTP](08-anonymous-ftp.png.png)
 
 *Figure 8: Anonymous FTP Login and Directory Enumeration.*
 
@@ -315,11 +315,11 @@ nmap --script smb-enum-users -p445 192.168.159.130
 
 ### Result
 
-![SMB OS Discovery](images/09-smb-os-discovery.png)
+![SMB OS Discovery](09-smb-os-discovery.png.png)
 
 *Figure 9: SMB Operating System Discovery Using Nmap NSE.*
 
-![SMB User Enumeration](images/10-smb-enum-users.png)
+![SMB User Enumeration](10-smb-enum-users.png.png)
 
 *Figure 10: SMB User Enumeration Using Nmap NSE.*
 
@@ -357,7 +357,7 @@ enum4linux -a 192.168.159.130
 
 ### User Enumeration
 
-![Enum4linux Users](images/11-enum4linux-users.png)
+![Enum4linux Users](11-enum4linux-users.png.png)
 
 *Figure 11: Enum4linux User Enumeration.*
 
@@ -375,7 +375,7 @@ Examples of discovered user accounts:
 
 ### SMB Share Enumeration
 
-![Enum4linux Shares](images/12-enum4linux-shares.png)
+![Enum4linux Shares](12-enum4linux-shares.png.png)
 
 *Figure 12: Enum4linux SMB Share Enumeration.*
 
@@ -389,7 +389,7 @@ Examples of discovered user accounts:
 
 ### Password Policy Enumeration
 
-![Password Policy](images/13-enum4linux-policy.png)
+![Password Policy](13-enum4linux-policy.png.png)
 
 *Figure 13: Enum4linux Password Policy Enumeration.*
 
@@ -419,7 +419,7 @@ showmount -e 192.168.159.130
 
 ### Result
 
-![NFS Exports](images/14-nfs-exports.png)
+![NFS Exports](14-nfs-exports.png.png)
 
 *Figure 14: NFS Shared Directory Enumeration Using Showmount.*
 
@@ -453,7 +453,7 @@ nmap -sV 192.168.159.130
 
 ### Result
 
-![Version Detection](images/15-version-detection.png)
+![Version Detection](15-version-detection.png.png)
 
 *Figure 15: Network Service Version Detection Using Nmap.*
 
@@ -498,7 +498,7 @@ sudo nmap -O 192.168.159.130
 
 ### Result
 
-![OS Detection](images/16-os-detection.png)
+![OS Detection](16-os-detection.png.png)
 
 *Figure 16: Operating System Detection Using Nmap Fingerprinting.*
 
